@@ -2,21 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<!-- SY Book Notes 入口ページ ver1.1
+<!-- SY Book Notes 入口ページ ver1.2（案内のページ）
      iPhone・iPadのホーム画面に③-Aのアイコンで置くための入口です。
-     ・ふつうに開いたとき：移らずに、ホーム画面に追加する案内を出す（URLに目印 ?app=1 をつける）
-     ・ホーム画面から開いたとき（目印あり）：すぐに SY Book Notes の画面へ移る
+     ・このページ（index.html）：どんなときも移らずに、ホーム画面に追加する案内を出す
+       表示したら、アドレスを go.html に書きかえる（読み直さない）ので、ホーム画面には go.html が覚えられる
+     ・go.html：開くとすぐに SY Book Notes の画面へ移る（ホーム画面から開いたとき）
      （画面はGoogleのログインが必要なので、このURLを知られても中身は見られません） -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SY Book Notes</title>
 <meta name="apple-mobile-web-app-title" content="SY Book Notes">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
-<script>
-var APP_URL = 'https://script.google.com/macros/s/AKfycbxalBJm1TcE2my15VTSI0oGgIBWi2U6Q-TezdQhnv255YBrrVIOEWG7eEDoi8-wJGwDqQ/exec';
-// ホーム画面から開いたとき（目印 ?app=1 がある）は、すぐに移る
-if (/[?&]app=1/.test(location.search)) location.replace(APP_URL);
-</script>
 <style>
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;background:#faf8f5;color:#2f2d2b;font-family:-apple-system,'Hiragino Sans',sans-serif;text-align:center}
 img{width:110px;height:110px;border-radius:24px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
@@ -37,9 +33,9 @@ a{font-size:18px;font-weight:bold;color:#fff;background:#3a3836;padding:14px 28p
 <a id="go" href="#">いますぐ開く</a>
 <p class="note">ホーム画面のアイコンから開くと、すぐに画面へ移ります。</p>
 <script>
-document.getElementById('go').href = APP_URL;
-// ホーム画面に追加したときに、目印つきのURLが覚えられるようにする（ページは読み直さない）
-if (!/[?&]app=1/.test(location.search)) history.replaceState(null, '', location.pathname + '?app=1');
+document.getElementById('go').href = 'https://script.google.com/macros/s/AKfycbxalBJm1TcE2my15VTSI0oGgIBWi2U6Q-TezdQhnv255YBrrVIOEWG7eEDoi8-wJGwDqQ/exec';
+// ホーム画面に追加したときに go.html が覚えられるよう、アドレスだけ書きかえる（ページは読み直さない）
+history.replaceState(null, '', location.pathname.replace(/[^\/]*$/, '') + 'go.html');
 </script>
 </body>
 </html>
