@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="SY Book Notes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#faf8f5">
-<!-- SY Book Notes アプリ ver1.0（GitHub Pagesに置くWebアプリ版）
+<!-- SY Book Notes アプリ ver1.1（Xタブの「Notionで開く」はX保存へ）（GitHub Pagesに置くWebアプリ版）
      画面（Googleの画面 ver1.5）と同じ見た目・機能。データは「受け取り」から合言葉つきでもらう。
      合言葉は、この端末の中（localStorage）にだけ保存する。ページの中には書かない。 -->
 <style>
@@ -81,6 +81,7 @@ mark{background:#ffe9a8;border-radius:3px}
 <script>
 var D = null, FAV = [], ALL = {}, SORT = 'last', current = [], todayTitle = '今日の5件', view = 'today';
 var $ = function (id) { return document.getElementById(id); };
+var X_DB_URL = 'https://www.notion.so/42d4928f2e6a8104b3fddb518a46943b';  // Notionの「X保存」
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function mark(s, q) { var t = esc(s); return q ? t.split(esc(q)).join('<mark>' + esc(q) + '</mark>') : t; }
@@ -215,6 +216,12 @@ function go(v) {
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.className = b.getAttribute('data-v') === v ? 'on' : ''; });
   if (!D) return;
   ({ today: showToday, shelf: showShelf, x: showX, fav: showFav, search: showSearch })[v]();
+  // 下の「Notionで開く」：Xタブのときは「X保存」、ほかは本のデータベースを開く
+  var a = document.querySelector('#foot a');
+  if (a) {
+    a.href = v === 'x' ? X_DB_URL : D.dbUrl;
+    a.querySelector('button').textContent = v === 'x' ? 'Notionで開く（X保存）' : 'Notionで開く';
+  }
 }
 Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { go(b.getAttribute('data-v')); }; });
 $('day').textContent = ymd(new Date());
