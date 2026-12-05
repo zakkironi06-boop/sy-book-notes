@@ -1,41 +1,289 @@
 <!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<!-- SY Book Notes 入口ページ ver1.2（案内のページ）
-     iPhone・iPadのホーム画面に③-Aのアイコンで置くための入口です。
-     ・このページ（index.html）：どんなときも移らずに、ホーム画面に追加する案内を出す
-       表示したら、アドレスを go.html に書きかえる（読み直さない）ので、ホーム画面には go.html が覚えられる
-     ・go.html：開くとすぐに SY Book Notes の画面へ移る（ホーム画面から開いたとき）
-     （画面はGoogleのログインが必要なので、このURLを知られても中身は見られません） -->
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SY Book Notes</title>
-<meta name="apple-mobile-web-app-title" content="SY Book Notes">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SY Book Notes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#faf8f5">
+<!-- SY Book Notes アプリ ver1.0（GitHub Pagesに置くWebアプリ版）
+     画面（Googleの画面 ver1.5）と同じ見た目・機能。データは「受け取り」から合言葉つきでもらう。
+     合言葉は、この端末の中（localStorage）にだけ保存する。ページの中には書かない。 -->
 <style>
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;background:#faf8f5;color:#2f2d2b;font-family:-apple-system,'Hiragino Sans',sans-serif;text-align:center}
-img{width:110px;height:110px;border-radius:24px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
-h1{margin:0;font-size:24px}
-ol{text-align:left;font-size:17px;line-height:1.9;margin:0;padding-left:1.4em}
-a{font-size:18px;font-weight:bold;color:#fff;background:#3a3836;padding:14px 28px;border-radius:12px;text-decoration:none}
-.note{color:#8a8580;font-size:14px;margin:0}
-</style>
-</head>
-<body>
-<img src="apple-touch-icon.png" alt="">
-<h1>SY Book Notes</h1>
-<ol>
-  <li>この画面のまま、<b>共有ボタン</b>を押す</li>
-  <li><b>「ホーム画面に追加」</b>→<b>「追加」</b>を押す</li>
-  <li>ホーム画面のアイコンから開く</li>
-</ol>
-<a id="go" href="#">いますぐ開く</a>
-<p class="note">ホーム画面のアイコンから開くと、すぐに画面へ移ります。</p>
+*{box-sizing:border-box}
+:root{--ink:#2f2d2b;--sub:#8a8580;--line:#e8e5e1;--paper:#faf8f5;--card:#fff;--accent:#3a3836;--warm:#a8875a}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 16px calc(70px + env(safe-area-inset-bottom))}
+.login{margin-top:30px;background:var(--card);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(60,50,40,.08);line-height:1.8}
+.login input{width:100%;font-size:17px;padding:14px;border:1px solid #d6d3cf;border-radius:12px;margin:10px 0 14px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+h1{margin:0;font-size:32px;font-weight:800;color:#9b9792;letter-spacing:-.5px}
+.day{font-size:16px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:#5c5853}
+.chip b{color:var(--ink);font-size:16px}
+.notice{margin:16px 0 0;padding:12px 14px;background:#fff4e5;border:1px solid #f0c48a;border-radius:10px;font-size:14px;line-height:1.7}
+.tabs{display:flex;gap:6px;margin:24px 0 4px;background:#efebe6;padding:5px;border-radius:14px;position:sticky;top:8px;z-index:5}
+.tabs button{flex:1;font-size:16px;font-weight:bold;padding:11px 4px;border:0;border-radius:10px;background:transparent;color:#6b6661;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:22px}
+.bar h2{margin:0;font-size:19px}
+.btn{font-size:16px;font-weight:bold;padding:11px 18px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer}
+.btn.sub{background:var(--card);color:var(--accent);border:1px solid #cfcac4;font-weight:normal}
+.card{margin-top:18px;background:var(--card);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(60,50,40,.08);animation:in .45s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.head{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit}
+.cover{flex:none;width:58px;aspect-ratio:2/3;border-radius:4px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 1px rgba(0,0,0,.06);background:#ddd}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.fake{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:6px;color:#fff;font-weight:bold;font-size:13px;line-height:1.3;text-align:center;font-family:'Hiragino Mincho ProN','Yu Mincho',serif}
+.t{font-weight:bold;font-size:16px;line-height:1.45}
+.a{color:var(--warm);font-size:14px;margin-top:3px}
+.quote{position:relative;margin:16px 0 0;padding:4px 0 0 30px;font-family:'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;font-size:18px;line-height:1.95;white-space:pre-wrap}
+.quote:before{content:'“';position:absolute;left:-2px;top:-14px;font-size:58px;color:#e2dbd2;font-family:Georgia,serif}
+.xhead{display:flex;gap:12px;align-items:center}
+.xlogo{flex:none;width:42px;height:42px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold}
+.xbody{margin:12px 0 0;font-size:17px;line-height:1.85;white-space:pre-wrap}
+.xlink{display:inline-block;margin-top:10px;font-size:14px;color:#1d6fd6;text-decoration:none}
+.tools{display:flex;gap:8px;margin-top:14px}
+.tool{font-size:15px;padding:8px 14px;border:1px solid #d9d4ce;border-radius:999px;background:#fff;color:#5c5853;cursor:pointer}
+.tool.on{background:#fff6d6;border-color:#e8c45a;color:#9a6b00}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2f2d2b;color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.memo{margin:12px 0 0;padding:10px 14px;background:#f6f1ea;border-left:4px solid #d9c3a3;border-radius:8px;font-size:15px;line-height:1.7;color:#5c5853}
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 16px;margin-top:20px;padding:22px 16px 6px;background:linear-gradient(#fff,#f3eee8);border-radius:16px}
+@media(min-width:560px){.shelf{grid-template-columns:repeat(5,1fr)}}
+.book{cursor:pointer;text-align:center;animation:in .4s ease both}
+.book .cover{width:100%;border-radius:4px 6px 6px 4px;transition:transform .2s}
+.book:hover .cover{transform:translateY(-4px)}
+.book .bt{margin-top:8px;font-size:12px;line-height:1.4;max-height:2.8em;overflow:hidden}
+.book .bn{font-size:12px;color:var(--sub);margin-top:2px}
+.search input{width:100%;font-size:17px;padding:14px 16px;border:1px solid #d6d3cf;border-radius:14px;margin-top:22px;background:var(--card)}
+.hint{color:var(--sub);font-size:14px;margin-top:10px;line-height:1.7}
+mark{background:#ffe9a8;border-radius:3px}
+.foot{margin-top:40px;text-align:center}
+.loading{margin-top:40px;text-align:center;color:var(--sub);line-height:1.8}
+</style></head>
+<body><div class="wrap">
+<header><h1>SY Book Notes</h1><span class="day" id="day"></span></header>
+<div class="chips" id="chips"></div>
+<div id="notice"></div>
+<div class="tabs" id="tabs">
+  <button data-v="today" class="on">今日</button><button data-v="shelf">本だな</button><button data-v="x">𝕏</button><button data-v="fav">★</button><button data-v="search">さがす</button>
+</div>
+<div id="main"><p class="loading">読み込んでいます…</p></div>
+<div class="foot" id="foot"></div>
+<div class="toast" id="toast"></div>
+</div>
 <script>
-document.getElementById('go').href = 'https://script.google.com/macros/s/AKfycbxalBJm1TcE2my15VTSI0oGgIBWi2U6Q-TezdQhnv255YBrrVIOEWG7eEDoi8-wJGwDqQ/exec';
-// ホーム画面に追加したときに go.html が覚えられるよう、アドレスだけ書きかえる（ページは読み直さない）
-history.replaceState(null, '', location.pathname.replace(/[^\/]*$/, '') + 'go.html');
-</script>
-</body>
-</html>
+var D = null, FAV = [], ALL = {}, SORT = 'last', current = [], todayTitle = '今日の5件', view = 'today';
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function mark(s, q) { var t = esc(s); return q ? t.split(esc(q)).join('<mark>' + esc(q) + '</mark>') : t; }
+// カバーがないときの「仮のカバー」（書名から色を決める）
+var COLORS = ['#7a5c45','#4f6d7a','#6b7a4f','#7a4f5f','#5b5a7a','#8a6a3c','#3f6b5c'];
+function fake(title) {
+  var n = 0; for (var i = 0; i < title.length; i++) n += title.charCodeAt(i);
+  return '<div class="fake" style="background:' + COLORS[n % COLORS.length] + '">' + esc(title.slice(0, 12)) + '</div>';
+}
+function cover(h) {
+  return '<div class="cover">' + (h.cover ? '<img src="' + esc(h.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.innerHTML=fakeOf(this)" onload="if(this.naturalWidth<10)this.parentNode.innerHTML=fakeOf(this)" data-t="' + esc(h.title) + '">' : fake(h.title)) + '</div>';
+}
+function fakeOf(img) { return fake(img.getAttribute('data-t') || ''); }
+function card(h, q, i) {
+  return '<div class="card" style="animation-delay:' + (i || 0) * 60 + 'ms"><a class="head" href="' + esc(h.url) + '" target="_blank">' + cover(h) +
+    '<div><div class="t">' + mark(h.title, q) + '</div>' + (h.author ? '<div class="a">' + mark(h.author, q) + '</div>' : '') + '</div></a>' +
+    '<p class="quote">' + mark(h.body, q) + '</p>' + (h.memo ? '<p class="memo">' + mark(h.memo, q) + '</p>' : '') + tools(h) + '</div>';
+}
+// コピーと★のボタン
+function tools(h) {
+  var on = FAV.indexOf(h.id) >= 0;
+  return '<div class="tools"><button class="tool" onclick="copyIt(\'' + h.id + '\')">📋 コピー</button>' +
+    '<button class="tool' + (on ? ' on' : '') + '" onclick="favIt(\'' + h.id + '\', this)">' + (on ? '★ お気に入り' : '☆ お気に入り') + '</button></div>';
+}
+function toast(s) { var t = $('toast'); t.textContent = s; t.className = 'toast show'; clearTimeout(t._h); t._h = setTimeout(function () { t.className = 'toast'; }, 1800); }
+// 本は「本文」（著者『書名』）、Xは「本文」（投稿者・X・投稿日）の形でコピーする
+function copyIt(id) {
+  var h = ALL[id]; if (!h) return;
+  var s = h.kind === 'x' ? '「' + h.body + '」（' + h.author + '・X' + (h.date ? '・' + h.date : '') + '）'
+    : '「' + h.body + '」（' + (h.author ? h.author : '') + '『' + h.title + '』）';
+  var done = function () { toast('コピーしました。貼りつけて使えます'); };
+  var old = function () {
+    var ta = document.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    ok ? done() : toast('コピーできませんでした。文字を長押しして選んでください');
+  };
+  try { navigator.clipboard.writeText(s).then(done, old); } catch (e) { old(); }
+}
+function favIt(id, btn) {
+  var on = FAV.indexOf(id) < 0;
+  FAV = on ? [id].concat(FAV) : FAV.filter(function (x) { return x !== id; });
+  btn.className = 'tool' + (on ? ' on' : ''); btn.textContent = on ? '★ お気に入り' : '☆ お気に入り';
+  toast(on ? 'お気に入りに入れました' : 'お気に入りから外しました');
+  api({ action: 'fav', id: id, on: on }).then(function (j) { FAV = j.favs; saveCache(); }, function (e) {
+    toast('記録できませんでした。もう一度押してください');
+    FAV = on ? FAV.filter(function (x) { return x !== id; }) : [id].concat(FAV);
+    btn.className = 'tool' + (on ? '' : ' on'); btn.textContent = on ? '☆ お気に入り' : '★ お気に入り';
+  });
+}
+function showFav() {
+  var list = FAV.map(function (id) { return ALL[id]; }).filter(Boolean);
+  $('main').innerHTML = '<div class="bar"><h2>★ お気に入り（' + list.length + '件）</h2></div>' +
+    (list.length ? list.map(function (h, i) { return h.kind === 'x' ? xcard(h, '', i) : card(h, '', i); }).join('') :
+      '<p class="hint">まだありません。カードの「☆ お気に入り」を押すと、ここに集まります。<br>18時のメールにも、ときどき出てきます。</p>');
+}
+// Xのポストのカード
+function xcard(x, q, i) {
+  return '<div class="card" style="animation-delay:' + (i || 0) * 60 + 'ms"><div class="xhead"><div class="xlogo">𝕏</div><div><div class="t">' + mark(x.author, q) + '</div>' +
+    '<div class="a">' + (x.date ? '投稿 ' + esc(x.date) : '') + (x.saved ? '　保存 ' + esc(x.saved) : '') + '</div></div></div>' +
+    (x.body ? '<p class="xbody">' + mark(x.body, q) + '</p>' : '<p class="hint">' + (x.failed ? '本文を読めませんでした。Notionの「X保存」で本文を貼ってください。' : '本文は、18時のメールの前に自動で補います。') + '</p>') +
+    '<a class="xlink" href="' + esc(x.url) + '" target="_blank">Xで開く →</a>' + (x.body ? tools(x) : '') + '</div>';
+}
+function showX() {
+  var xs = (D.xItems || []).slice().sort(function (a, b) { return a.saved < b.saved ? 1 : a.saved > b.saved ? -1 : 0; });
+  $('main').innerHTML = '<div class="bar"><h2>𝕏 保存したポスト（' + xs.length + '件）</h2></div>' +
+    (xs.length ? xs.map(function (x, i) { return xcard(x, '', i); }).join('') :
+      '<p class="hint">まだありません。<br>スマホ：Xの共有ボタン → Notion →「X保存」をえらぶ<br>パソコン：ポストを開いて、拡張機能の「このポストを保存」を押す</p>');
+}
+// 1冊1件まで（足りないときだけ2件目）
+function pickFive(not) {
+  var a = D.items.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  var picks = [], books = {};
+  [function (h) { return not.indexOf(h.id) < 0 && !books[h.url]; }, function (h) { return !books[h.url]; }, function () { return true; }]
+    .forEach(function (ok) { a.forEach(function (h) { if (picks.length < 5 && picks.indexOf(h) < 0 && ok(h)) { picks.push(h); books[h.url] = true; } }); });
+  return picks;
+}
+function books() {
+  var m = {};
+  D.items.forEach(function (h) {
+    var b = m[h.url] || (m[h.url] = { url: h.url, title: h.title, yomi: h.yomi || '', author: h.author, cover: h.cover, last: h.last || '', items: [] });
+    b.items.push(h);
+  });
+  return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : 0; });
+}
+function showToday() {
+  $('main').innerHTML = '<div class="bar"><h2>' + todayTitle + '</h2><button class="btn" id="again">引き直す</button></div>' +
+    current.map(function (h, i) { return card(h, '', i); }).join('');
+  $('again').onclick = function () {
+    current = pickFive(current.map(function (h) { return h.id; })); todayTitle = '引き直した5件'; showToday();
+  };
+}
+function showShelf() {
+  var bs = books();
+  if (SORT === 'count') bs.sort(function (a, b) { return b.items.length - a.items.length; });
+  // 書名順は「よみ」（ひらがな）の五十音順。よみがない本は書名のまま、うしろに並べる
+  if (SORT === 'title') bs.sort(function (a, b) { return (a.yomi ? 0 : 1) - (b.yomi ? 0 : 1) || (a.yomi || a.title).localeCompare(b.yomi || b.title, 'ja'); });
+  var sorts = [['last', '最近'], ['count', '件数の多い順'], ['title', '書名順']];
+  $('main').innerHTML = '<div class="bar"><h2>本だな（' + bs.length + '冊）</h2></div><p class="hint">カバーを押すと、その本のハイライトが見られます。</p>' +
+    '<div class="tools">' + sorts.map(function (s) { return '<button class="tool' + (SORT === s[0] ? ' on' : '') + '" onclick="SORT=\'' + s[0] + '\';showShelf()">' + s[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="shelf">' + bs.map(function (b, i) {
+      return '<div class="book" data-u="' + esc(b.url) + '" style="animation-delay:' + i * 25 + 'ms">' + cover(b) +
+        '<div class="bt">' + esc(b.title) + '</div><div class="bn">' + b.items.length + '件</div></div>';
+    }).join('') + '</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('.book'), function (el) {
+    el.onclick = function () { showBook(el.getAttribute('data-u')); };
+  });
+}
+function showBook(url) {
+  var b = books().filter(function (x) { return x.url === url; })[0];
+  $('main').innerHTML = '<div class="bar"><h2>' + b.items.length + '件のハイライト</h2><button class="btn sub" id="back">← 本だなへ</button></div>' +
+    b.items.map(function (h, i) { return card(h, '', i); }).join('');
+  $('back').onclick = showShelf;
+  window.scrollTo(0, 0);
+}
+function showSearch() {
+  $('main').innerHTML = '<div class="search"><input id="q" type="search" placeholder="本文・書名・著者・メモで探す"></div><div id="hits"><p class="hint">ことばを入れると、すぐに探します。</p></div>';
+  $('q').oninput = function () {
+    var q = $('q').value.trim(), k = q.toLowerCase();
+    if (!q) { $('hits').innerHTML = '<p class="hint">ことばを入れると、すぐに探します。</p>'; return; }
+    var hits = D.items.concat(D.xItems || []).filter(function (h) { return (h.body + '\n' + (h.title || '') + '\n' + h.author + '\n' + (h.memo || '')).toLowerCase().indexOf(k) >= 0; });
+    $('hits').innerHTML = '<div class="bar"><h2>「' + esc(q) + '」' + hits.length + '件</h2></div>' +
+      (hits.length ? hits.slice(0, 100).map(function (h) { return h.kind === 'x' ? xcard(h, q) : card(h, q); }).join('') : '<p class="hint">見つかりませんでした。ちがうことばで試してください。</p>') +
+      (hits.length > 100 ? '<p class="hint">はじめの100件だけ出しています。ことばを足してしぼってください。</p>' : '');
+  };
+  $('q').focus();
+}
+function go(v) {
+  view = v;
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.className = b.getAttribute('data-v') === v ? 'on' : ''; });
+  if (!D) return;
+  ({ today: showToday, shelf: showShelf, x: showX, fav: showFav, search: showSearch })[v]();
+}
+Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { go(b.getAttribute('data-v')); }; });
+$('day').textContent = ymd(new Date());
+// ---------- 受け取り口とのやりとり（アプリ版） ----------
+var RECEIVER_URL = 'https://script.google.com/macros/s/AKfycbxP8ZDwXcfwrvaHmEKYMTAD_iEYhcVhVOTo8kGn4ez4c3i9mMCeVu8A442lXzXEAQO-7Q/exec';
+var KEY = 'sybn_secret', CACHE = 'sybn_cache';
+function secret() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+function api(o) {
+  o.secret = secret();
+  return fetch(RECEIVER_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) })
+    .then(function (r) { return r.json(); }, function () { throw new Error('つながりませんでした。インターネットにつながっているか確かめてください'); })
+    .then(function (j) { if (!j.ok) throw new Error(j.error || 'うまくいきませんでした'); return j; });
+}
+function saveCache() { try { if (D) { D.favs = FAV; localStorage.setItem(CACHE, JSON.stringify(D)); } } catch (e) {} }
+// データを画面に出す（はじめて・新しいデータが届いたとき）
+function show(data, quiet) {
+  D = data;
+  FAV = D.favs || [];
+  ALL = {};
+  FAV = D.favs || [];
+  D.items.concat(D.xItems || []).forEach(function (h) { ALL[h.id] = h; });
+  var last = D.lastSync ? new Date(D.lastSync) : null;
+  $('chips').innerHTML = '<span class="chip"><b>' + books().length + '</b> 冊</span><span class="chip"><b>' + D.items.length + '</b> 件</span><span class="chip">𝕏 <b>' + (D.xItems || []).length + '</b></span>' +
+    '<span class="chip">最後の同期 ' + (last ? last.toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'まだありません') + '</span>';
+  if (!last || D.now - last.getTime() > 3 * 864e5)
+    $('notice').innerHTML = '<div class="notice">⚠️ 同期が3日以上止まっています。Chromeを開いて、Amazonのログインが切れていないか確かめてください。</div>';
+  var t = D.today || {};
+  if (t.day === ymd(new Date()) && t.ids) {
+    current = t.ids.map(function (id) { return D.items.filter(function (h) { return h.id === id; })[0]; }).filter(Boolean);
+    todayTitle = '今日のメールの5件';
+  }
+  if (!current.length) { current = pickFive([]); todayTitle = '今日の5件'; }
+  $('foot').innerHTML = '<a href="' + esc(D.dbUrl) + '" target="_blank"><button class="btn sub">Notionで開く</button></a>' +
+    '<p><button class="tool" onclick="forget()">この端末の合言葉を消す</button></p>';
+  // 検索中に新しいデータが届いたときは、入力中の文字を消さないよう、画面をそのままにする
+  if (!(quiet && view === 'search')) go(view);
+}
+// 合言葉を入れる画面
+function askSecret(msg) {
+  $('chips').innerHTML = ''; $('notice').innerHTML = ''; $('foot').innerHTML = '';
+  $('main').innerHTML = '<div class="login"><b>合言葉を入れてください</b><br>' +
+    '<span class="hint">受け取り（Apps Script）の「スクリプト プロパティ」にある SECRET と同じものです。この端末の中にだけ保存されます。</span>' +
+    (msg ? '<div class="notice">' + esc(msg) + '</div>' : '') +
+    '<input id="sec" type="password" autocomplete="off" placeholder="合言葉"><button class="btn" id="secok">はじめる</button></div>';
+  $('secok').onclick = function () {
+    var v = $('sec').value.trim();
+    if (!v) return;
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    $('main').innerHTML = '<p class="loading">読み込んでいます…（はじめは20〜30秒かかることがあります）</p>';
+    load();
+  };
+}
+function load() {
+  if (!secret()) { askSecret(''); return; }
+  api({ action: 'all' }).then(function (j) {
+    j.now = Date.now();
+    show(j, !!D); saveCache();
+  }, function (e) {
+    if (/合言葉/.test(e.message)) { try { localStorage.removeItem(KEY); localStorage.removeItem(CACHE); } catch (x) {} askSecret('合言葉がちがいます。もう一度入れてください。'); return; }
+    if (D) toast('新しいデータを読めませんでした（前のデータを出しています）');
+    else $('main').innerHTML = '<div class="notice">読み込めませんでした：' + esc(e.message) + '<br>少し待ってから、アプリを開き直してください。</div>';
+  });
+}
+function forget() {
+  if (!confirm('この端末から合言葉を消しますか？（もう一度入れれば使えます）')) return;
+  try { localStorage.removeItem(KEY); localStorage.removeItem(CACHE); } catch (e) {}
+  D = null; askSecret('');
+}
+// 前に読んだデータがあれば、すぐに出してから、新しいデータを読む
+try { var c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && secret()) { c.now = Date.now(); show(c); } } catch (e) {}
+load();
+</script></body></html>
