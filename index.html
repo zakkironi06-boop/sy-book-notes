@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="SY Book Notes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#faf8f5">
-<!-- SY Book Notes アプリ ver1.3（Xのポストの画像を出す・「↻ 最新にする」ボタン・アプリに戻ったら自動で読み直す）（GitHub Pagesに置くWebアプリ版）
+<!-- SY Book Notes アプリ ver1.4（✎ メモを書ける・Xのポストの画像を出す・「↻ 最新にする」ボタン・アプリに戻ったら自動で読み直す）（GitHub Pagesに置くWebアプリ版）
      画面（Googleの画面 ver1.5）と同じ見た目・機能。データは「受け取り」から合言葉つきでもらう。
      合言葉は、この端末の中（localStorage）にだけ保存する。ページの中には書かない。 -->
 <style>
@@ -56,7 +56,9 @@ h1{margin:0;font-size:32px;font-weight:800;color:#9b9792;letter-spacing:-.5px}
 .tool.on{background:#fff6d6;border-color:#e8c45a;color:#9a6b00}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2f2d2b;color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
-.memo{margin:12px 0 0;padding:10px 14px;background:#f6f1ea;border-left:4px solid #d9c3a3;border-radius:8px;font-size:15px;line-height:1.7;color:#5c5853}
+.memo{margin:12px 0 0;padding:10px 14px;background:#f6f1ea;border-left:4px solid #d9c3a3;border-radius:8px;font-size:15px;line-height:1.7;color:#5c5853;white-space:pre-wrap}
+.medit{margin-top:12px}.medit textarea{width:100%;box-sizing:border-box;min-height:110px;padding:10px 12px;font-size:16px;line-height:1.7;border:1px solid #cfcac4;border-radius:10px;font-family:inherit}
+.medit .row{display:flex;gap:8px;margin-top:8px;align-items:center}
 .shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 16px;margin-top:20px;padding:22px 16px 6px;background:linear-gradient(#fff,#f3eee8);border-radius:16px}
 @media(min-width:560px){.shelf{grid-template-columns:repeat(5,1fr)}}
 .book{cursor:pointer;text-align:center;animation:in .4s ease both}
@@ -108,7 +110,8 @@ function card(h, q, i) {
 function tools(h) {
   var on = FAV.indexOf(h.id) >= 0;
   return '<div class="tools"><button class="tool" onclick="copyIt(\'' + h.id + '\')">📋 コピー</button>' +
-    '<button class="tool' + (on ? ' on' : '') + '" onclick="favIt(\'' + h.id + '\', this)">' + (on ? '★ お気に入り' : '☆ お気に入り') + '</button></div>';
+    '<button class="tool' + (on ? ' on' : '') + '" onclick="favIt(\'' + h.id + '\', this)">' + (on ? '★ お気に入り' : '☆ お気に入り') + '</button>' +
+    (h.kind === 'x' ? '' : '<button class="tool" onclick="memoIt(\'' + h.id + '\', this)">✎ メモ</button>') + '</div>';
 }
 function toast(s) { var t = $('toast'); t.textContent = s; t.className = 'toast show'; clearTimeout(t._h); t._h = setTimeout(function () { t.className = 'toast'; }, 1800); }
 // 本は「本文」（著者『書名』）、Xは「本文」（投稿者・X・投稿日）の形でコピーする
@@ -137,6 +140,38 @@ function favIt(id, btn) {
     btn.className = 'tool' + (on ? '' : ' on'); btn.textContent = on ? '☆ お気に入り' : '★ お気に入り';
   });
 }
+// ✎ メモ：カードの中に入力欄を開き、保存するとNotionの「Memo:」を書きかえる（ver1.4/1.8）
+function memoIt(id, btn) {
+  var h = ALL[id], c = btn.closest('.card');
+  if (!h || !c || c.querySelector('.medit')) return;
+  var old = c.querySelector('.memo');
+  if (old) old.style.display = 'none';
+  var box = document.createElement('div');
+  box.className = 'medit';
+  box.innerHTML = '<textarea placeholder="感想や、使えそうな場面などを書きましょう"></textarea>' +
+    '<div class="row"><button class="btn">保存</button><button class="tool">やめる</button></div>';
+  c.querySelector('.tools').before(box);
+  var ta = box.querySelector('textarea'), bs = box.querySelectorAll('button');
+  ta.value = h.memo || ''; ta.focus();
+  bs[1].onclick = function () { box.remove(); if (old) old.style.display = ''; };
+  bs[0].onclick = function () {
+    bs[0].disabled = true; bs[0].textContent = '保存しています…';
+    sendMemo(id, h.url, ta.value).then(function (m) {
+      h.memo = m;
+      box.remove();
+      if (m) {
+        if (!old) { old = document.createElement('p'); old.className = 'memo'; c.querySelector('.tools').before(old); }
+        old.textContent = m; old.style.display = '';
+      } else if (old) old.remove();
+      saveCache();
+      toast(m ? 'メモを保存しました（Notionにも入りました）' : 'メモを消しました');
+    }, function (e) {
+      bs[0].disabled = false; bs[0].textContent = '保存';
+      alert('保存できませんでした：' + (e && e.message || e) + '\n少し待って、もう一度「保存」を押してください。');
+    });
+  };
+}
+function sendMemo(id, url, memo) { return api({ action: 'memo', id: id, url: url, memo: memo }).then(function (j) { return j.memo; }); }
 function showFav() {
   var list = FAV.map(function (id) { return ALL[id]; }).filter(Boolean);
   $('main').innerHTML = '<div class="bar"><h2>★ お気に入り（' + list.length + '件）</h2></div>' +
