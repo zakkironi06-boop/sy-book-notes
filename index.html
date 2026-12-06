@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="SY Book Notes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#faf8f5">
-<!-- SY Book Notes アプリ ver1.1（Xタブの「Notionで開く」はX保存へ）（GitHub Pagesに置くWebアプリ版）
+<!-- SY Book Notes アプリ ver1.3（Xのポストの画像を出す・「↻ 最新にする」ボタン・アプリに戻ったら自動で読み直す）（GitHub Pagesに置くWebアプリ版）
      画面（Googleの画面 ver1.5）と同じ見た目・機能。データは「受け取り」から合言葉つきでもらう。
      合言葉は、この端末の中（localStorage）にだけ保存する。ページの中には書かない。 -->
 <style>
@@ -48,6 +48,9 @@ h1{margin:0;font-size:32px;font-weight:800;color:#9b9792;letter-spacing:-.5px}
 .xlogo{flex:none;width:42px;height:42px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold}
 .xbody{margin:12px 0 0;font-size:17px;line-height:1.85;white-space:pre-wrap}
 .xlink{display:inline-block;margin-top:10px;font-size:14px;color:#1d6fd6;text-decoration:none}
+.ximgs{display:grid;gap:6px;margin-top:12px}.ximgs.n2,.ximgs.n3,.ximgs.n4{grid-template-columns:1fr 1fr}.ximgs a{position:relative;display:block}
+.ximgs img{width:100%;max-height:360px;object-fit:cover;border-radius:12px;display:block;background:#eee}.ximgs.n2 img,.ximgs.n3 img,.ximgs.n4 img{height:150px}
+.ximgs .play{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;padding:4px 10px;border-radius:999px}
 .tools{display:flex;gap:8px;margin-top:14px}
 .tool{font-size:15px;padding:8px 14px;border:1px solid #d9d4ce;border-radius:999px;background:#fff;color:#5c5853;cursor:pointer}
 .tool.on{background:#fff6d6;border-color:#e8c45a;color:#9a6b00}
@@ -70,6 +73,7 @@ mark{background:#ffe9a8;border-radius:3px}
 <body><div class="wrap">
 <header><h1>SY Book Notes</h1><span class="day" id="day"></span></header>
 <div class="chips" id="chips"></div>
+<p style="margin:10px 0 0"><button class="tool" id="reload">↻ 最新にする</button></p>
 <div id="notice"></div>
 <div class="tabs" id="tabs">
   <button data-v="today" class="on">今日</button><button data-v="shelf">本だな</button><button data-v="x">𝕏</button><button data-v="fav">★</button><button data-v="search">さがす</button>
@@ -140,11 +144,19 @@ function showFav() {
       '<p class="hint">まだありません。カードの「☆ お気に入り」を押すと、ここに集まります。<br>18時のメールにも、ときどき出てきます。</p>');
 }
 // Xのポストのカード
+function ximgs(x) {
+  var m = x.images || [];
+  if (!m.length) return '';
+  return '<div class="ximgs n' + m.length + '">' + m.map(function (g) {
+    return '<a href="' + esc(g.video ? x.url : g.src + '?name=large') + '" target="_blank"><img loading="lazy" src="' + esc(g.src + '?name=small') + '" alt="ポストの画像" onerror="this.parentNode.style.display=\'none\'">' +
+      (g.video ? '<span class="play">▶ 動画</span>' : '') + '</a>';
+  }).join('') + '</div>';
+}
 function xcard(x, q, i) {
   return '<div class="card" style="animation-delay:' + (i || 0) * 60 + 'ms"><div class="xhead"><div class="xlogo">𝕏</div><div><div class="t">' + mark(x.author, q) + '</div>' +
     '<div class="a">' + (x.date ? '投稿 ' + esc(x.date) : '') + (x.saved ? '　保存 ' + esc(x.saved) : '') + '</div></div></div>' +
-    (x.body ? '<p class="xbody">' + mark(x.body, q) + '</p>' : '<p class="hint">' + (x.failed ? '本文を読めませんでした。Notionの「X保存」で本文を貼ってください。' : '本文は、18時のメールの前に自動で補います。') + '</p>') +
-    '<a class="xlink" href="' + esc(x.url) + '" target="_blank">Xで開く →</a>' + (x.body ? tools(x) : '') + '</div>';
+    (x.body ? '<p class="xbody">' + mark(x.body, q) + '</p>' : '<p class="hint">' + (x.failed ? '本文を読めませんでした。Notionの「X保存」で本文を貼ってください。' : '本文は、次に画面を開いたときに補います。') + '</p>') +
+    ximgs(x) + '<a class="xlink" href="' + esc(x.url) + '" target="_blank">Xで開く →</a>' + (x.body ? tools(x) : '') + '</div>';
 }
 function showX() {
   var xs = (D.xItems || []).slice().sort(function (a, b) { return a.saved < b.saved ? 1 : a.saved > b.saved ? -1 : 0; });
@@ -274,17 +286,31 @@ function askSecret(msg) {
     load();
   };
 }
-function load() {
+// 新しいデータを読む（manual：ボタンを押したとき）
+var loading = false, lastLoad = 0;
+function load(manual) {
   if (!secret()) { askSecret(''); return; }
+  if (loading) return;
+  loading = true;
+  var b = $('reload'); b.disabled = true; b.textContent = '読み込み中…';
+  var end = function () { loading = false; b.disabled = false; b.textContent = '↻ 最新にする'; };
   api({ action: 'all' }).then(function (j) {
+    end(); lastLoad = Date.now();
     j.now = Date.now();
     show(j, !!D); saveCache();
+    if (manual) toast('最新になりました');
   }, function (e) {
+    end();
     if (/合言葉/.test(e.message)) { try { localStorage.removeItem(KEY); localStorage.removeItem(CACHE); } catch (x) {} askSecret('合言葉がちがいます。もう一度入れてください。'); return; }
     if (D) toast('新しいデータを読めませんでした（前のデータを出しています）');
     else $('main').innerHTML = '<div class="notice">読み込めませんでした：' + esc(e.message) + '<br>少し待ってから、アプリを開き直してください。</div>';
   });
 }
+$('reload').onclick = function () { load(true); };
+// アプリに戻ってきたとき、前に読んでから5分以上たっていれば読み直す（iPhoneはアプリを裏で開いたままにするため）
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && D && Date.now() - lastLoad > 5 * 60 * 1000) load();
+});
 function forget() {
   if (!confirm('この端末から合言葉を消しますか？（もう一度入れれば使えます）')) return;
   try { localStorage.removeItem(KEY); localStorage.removeItem(CACHE); } catch (e) {}
